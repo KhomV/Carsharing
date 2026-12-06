@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.endpoints.invoice_router import invoice_router
+from app.metrics import setup_metrics
 from app.rabbitmq import (
     connect_rabbitmq,
     process_rental_finished,
@@ -40,3 +41,5 @@ app.include_router(
     invoice_router,
     prefix="/api",
 )
+
+setup_metrics(app, "payment_service")

@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.endpoints.rental_router import rental_router
 from app.rabbitmq import connect_rabbitmq
+from app.metrics import setup_metrics
 
 
 @asynccontextmanager
@@ -29,3 +30,5 @@ app.include_router(
     rental_router,
     prefix="/api",
 )
+
+setup_metrics(app, "rental_service")

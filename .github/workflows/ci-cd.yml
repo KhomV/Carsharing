@@ -57,9 +57,15 @@ jobs:
       - name: Integration tests support MongoDB
         run: docker compose -f compose.tests.yaml run --rm --no-deps support_tests python -m pytest tests/integration -v
       - name: Validate Compose
-        run: docker compose config --quiet
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-observability-test-only
+        run: docker compose -f docker-compose.yaml -f compose.observability.yaml config --quiet
       - name: Build and start the complete system
-        run: docker compose up --build -d --wait --wait-timeout 240
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-observability-test-only
+        run: docker compose -f docker-compose.yaml -f compose.observability.yaml up --build -d --wait --wait-timeout 300
+      - name: Verify metrics endpoints
+        run: python3 deploy/smoke_observability.py
       - name: Test rental and payment integration
         run: python3 deploy/smoke_test.py
       - name: Test authentication and driver license integration
@@ -70,11 +76,15 @@ jobs:
         run: python3 deploy/smoke_support.py
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs --tail 100
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-observability-test-only
+        run: docker compose -f docker-compose.yaml -f compose.observability.yaml logs --tail 100
       - name: Clean up test containers and data
         if: always()
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-observability-test-only
         run: |
-          docker compose down -v
+          docker compose -f docker-compose.yaml -f compose.observability.yaml down -v
           docker compose -f compose.tests.yaml down -v
 
   publish:

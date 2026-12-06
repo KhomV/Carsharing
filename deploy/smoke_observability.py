@@ -1,0 +1,27 @@
+"""Verify that every application service exposes Prometheus metrics."""
+from urllib.request import urlopen
+
+
+SERVICES = {
+    "rental_service": 8001,
+    "booking_service": 8002,
+    "payment_service": 8003,
+    "telemetry_service": 8004,
+    "auth_service": 8005,
+    "license_service": 8006,
+    "vehicle_condition_service": 8007,
+    "support_service": 8008,
+}
+
+
+def main() -> None:
+    for service, port in SERVICES.items():
+        with urlopen(f"http://127.0.0.1:{port}/metrics", timeout=10) as response:
+            metrics = response.read().decode()
+        if response.status != 200 or "http_requests_total" not in metrics:
+            raise RuntimeError(f"{service} did not expose Prometheus metrics")
+        print(f"{service}: /metrics OK")
+
+
+if __name__ == "__main__":
+    main()
