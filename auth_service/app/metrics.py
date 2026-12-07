@@ -3,6 +3,7 @@ import time
 from fastapi import FastAPI, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.middleware.base import RequestResponseEndpoint
+from starlette.routing import Match
 
 
 HTTP_REQUESTS = Counter(
@@ -15,6 +16,14 @@ HTTP_REQUEST_DURATION = Histogram(
     "HTTP request duration in seconds",
     ("service", "method", "path"),
 )
+
+
+def _route_template(app: FastAPI, request: Request) -> str:
+    for route in app.routes:
+        match, _ = route.matches(request.scope)
+        if match == Match.FULL:
+            return getattr(route, "path", "unmatched")
+    return "unmatched"
 
 
 def setup_metrics(app: FastAPI, service_name: str) -> None:
@@ -33,8 +42,7 @@ def setup_metrics(app: FastAPI, service_name: str) -> None:
             status_code = response.status_code
             return response
         finally:
-            route = request.scope.get("route")
-            path = getattr(route, "path", "unmatched")
+            path = _route_template(app, request)
             labels = (service_name, request.method, path)
             HTTP_REQUESTS.labels(*labels, str(status_code)).inc()
             HTTP_REQUEST_DURATION.labels(*labels).observe(
