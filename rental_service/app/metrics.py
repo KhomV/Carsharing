@@ -3,7 +3,6 @@ import time
 from fastapi import FastAPI, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from starlette.middleware.base import RequestResponseEndpoint
-from starlette.routing import Match
 
 
 HTTP_REQUESTS = Counter(
@@ -19,10 +18,36 @@ HTTP_REQUEST_DURATION = Histogram(
 
 
 def _route_template(app: FastAPI, request: Request) -> str:
+    def find_template(route, prefix: str = "") -> str | None:
+        direct_path = getattr(route, "path", None)
+        if direct_path is not None:
+            template = prefix + direct_path
+            path_regex = getattr(route, "path_regex", None)
+            methods = getattr(route, "methods", None)
+            if (
+                path_regex is not None
+                and path_regex.match(request.url.path)
+                and (methods is None or request.method in methods)
+            ):
+                return template
+            return None
+
+        original_router = getattr(route, "original_router", None)
+        include_context = getattr(route, "include_context", None)
+        if original_router is not None:
+            nested_prefix = prefix
+            if include_context is not None:
+                nested_prefix += getattr(include_context, "prefix", "")
+            for nested_route in original_router.routes:
+                template = find_template(nested_route, nested_prefix)
+                if template is not None:
+                    return template
+        return None
+
     for route in app.routes:
-        match, _ = route.matches(request.scope)
-        if match == Match.FULL:
-            return getattr(route, "path", "unmatched")
+        template = find_template(route)
+        if template is not None:
+            return template
     return "unmatched"
 
 
