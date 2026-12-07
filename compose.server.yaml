@@ -355,8 +355,6 @@ services:
       start_period: 40s
   support_service:
     build: ./support_service
-    ports:
-    - ${APP_BIND_IP:-127.0.0.1}:8008:8000
     environment:
       MONGO_URL: mongodb://support_user:${SUPPORT_DB_PASSWORD}@support_db:27017/?authSource=admin
       MONGO_DATABASE: support

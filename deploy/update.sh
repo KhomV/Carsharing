@@ -13,5 +13,5 @@ export LICENSE_IMAGE=khommv/carsharing-license:latest
 export CONDITION_IMAGE=khommv/carsharing-condition:latest
 export SUPPORT_IMAGE=khommv/carsharing-support:latest
 export MINIO_IMAGE=khommv/carsharing-minio:latest
-docker compose --env-file .env.server -f compose.server.yaml -f compose.observability.yaml pull rental_service booking_service payment_service telemetry_service auth_service license_service vehicle_condition_service support_service condition-storage prometheus loki alloy grafana
+docker compose --env-file .env.server -f compose.server.yaml -f compose.observability.yaml pull rental_service booking_service payment_service telemetry_service auth_service license_service vehicle_condition_service support_service condition-storage prometheus loki alloy grafana edge_proxy
 docker compose --env-file .env.server -f compose.server.yaml -f compose.observability.yaml up -d --no-build --wait --wait-timeout 300
