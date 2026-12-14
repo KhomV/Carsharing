@@ -66,6 +66,10 @@ jobs:
         run: docker compose -f docker-compose.yaml -f compose.observability.yaml up --build -d --wait --wait-timeout 300
       - name: Verify metrics endpoints
         run: python3 deploy/smoke_observability.py
+      - name: Verify Prometheus collection and centralized logs
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-observability-test-only
+        run: docker compose -f docker-compose.yaml -f compose.observability.yaml exec -T auth_service python - < deploy/check_observability.py
       - name: Test rental and payment integration
         run: python3 deploy/smoke_test.py
       - name: Test authentication and driver license integration
